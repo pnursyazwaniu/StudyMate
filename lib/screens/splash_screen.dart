@@ -7,7 +7,7 @@ class SplashScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Color(0xFF9B7EBD),
+      backgroundColor: Color.fromARGB(255, 142, 186, 216),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
