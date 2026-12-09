@@ -1,12 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../logic/pomodoro_timer.dart';
 import '../models/assignment_model.dart';
 import '../services/assignment_service.dart';
+import '../services/focus_session_service.dart';
 import 'assignment_screens.dart';
+import 'focus_timer_screen.dart';
 import 'tools_screens.dart';
 import 'profile_screens.dart';
 
@@ -19,6 +23,36 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   int selectedIndex = 0;
+  PomodoroTimer? _focusTimer;
+  FocusSessionService? _focusSessions;
+
+  void _openFocusTimer() {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    final sessions = _focusSessions ??= FocusSessionService(user.uid);
+    final timer = _focusTimer ??= PomodoroTimer(
+      newSessionId: sessions.newSessionId,
+      saveSession: sessions.saveSession,
+      onCompleted: (mode) {
+        unawaited(SystemSound.play(SystemSoundType.alert));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('${mode.label} complete!')));
+      },
+    );
+    timer.refresh();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) =>
+            FocusTimerScreen(timer: timer, sessions: sessions),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _focusTimer?.dispose();
+    super.dispose();
+  }
 
   void changePage(int index) {
     setState(() {
@@ -41,7 +75,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
       body: switch (selectedIndex) {
         1 => const AssignmentScreen(),
-        2 => const ToolsScreen(),
+        2 => ToolsScreen(onOpenFocusTimer: _openFocusTimer),
         3 => const ProfileScreen(),
         _ => DashboardHome(
           name:
@@ -51,6 +85,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               'Student',
           onNavigate: changePage,
           onOpenGpa: () => ToolsScreen.openGpaCalculator(context),
+          onOpenFocusTimer: _openFocusTimer,
         ),
       },
 
@@ -91,11 +126,13 @@ class DashboardHome extends StatefulWidget {
     required this.onNavigate,
     this.watchAssignments,
     this.onOpenGpa,
+    this.onOpenFocusTimer,
   });
 
   final String name;
   final ValueChanged<int> onNavigate;
   final VoidCallback? onOpenGpa;
+  final VoidCallback? onOpenFocusTimer;
   final Stream<List<Assignment>> Function()? watchAssignments;
 
   @override
@@ -183,7 +220,7 @@ class _DashboardHomeState extends State<DashboardHome> {
                 'Focus Timer',
                 Icons.timer_outlined,
                 const Color(0xFFF4E1EB),
-                () => widget.onNavigate(2),
+                widget.onOpenFocusTimer ?? () => widget.onNavigate(2),
               ),
 
               menuCard(
