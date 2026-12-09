@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../logic/pomodoro_timer.dart';
+import '../logic/reminder_controller.dart';
 import '../models/assignment_model.dart';
 import '../services/assignment_service.dart';
 import '../services/focus_session_service.dart';
@@ -13,6 +14,7 @@ import 'assignment_screens.dart';
 import 'focus_timer_screen.dart';
 import 'tools_screens.dart';
 import 'profile_screens.dart';
+import 'reminder_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -25,6 +27,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
   int selectedIndex = 0;
   PomodoroTimer? _focusTimer;
   FocusSessionService? _focusSessions;
+  ReminderController? _reminders;
+
+  @override
+  void initState() {
+    super.initState();
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) _reminders = ReminderController(user.uid);
+  }
+
+  void _openReminders() {
+    final reminders = _reminders;
+    if (reminders == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => ReminderScreen(controller: reminders),
+      ),
+    );
+  }
+
+  Future<void> _signOut() async {
+    try {
+      await _reminders?.stop();
+      await FirebaseAuth.instance.signOut();
+    } catch (_) {
+      if (mounted) _reminders?.start();
+      rethrow;
+    }
+  }
 
   void _openFocusTimer() {
     final user = FirebaseAuth.instance.currentUser;
@@ -51,6 +81,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void dispose() {
     _focusTimer?.dispose();
+    _reminders?.dispose();
     super.dispose();
   }
 
@@ -76,7 +107,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       body: switch (selectedIndex) {
         1 => const AssignmentScreen(),
         2 => ToolsScreen(onOpenFocusTimer: _openFocusTimer),
-        3 => const ProfileScreen(),
+        3 => ProfileScreen(onSignOut: _signOut),
         _ => DashboardHome(
           name:
               FirebaseAuth.instance.currentUser?.displayName
@@ -86,6 +117,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           onNavigate: changePage,
           onOpenGpa: () => ToolsScreen.openGpaCalculator(context),
           onOpenFocusTimer: _openFocusTimer,
+          onOpenReminders: _openReminders,
         ),
       },
 
@@ -127,12 +159,14 @@ class DashboardHome extends StatefulWidget {
     this.watchAssignments,
     this.onOpenGpa,
     this.onOpenFocusTimer,
+    this.onOpenReminders,
   });
 
   final String name;
   final ValueChanged<int> onNavigate;
   final VoidCallback? onOpenGpa;
   final VoidCallback? onOpenFocusTimer;
+  final VoidCallback? onOpenReminders;
   final Stream<List<Assignment>> Function()? watchAssignments;
 
   @override
@@ -227,7 +261,7 @@ class _DashboardHomeState extends State<DashboardHome> {
                 'Reminders',
                 Icons.notifications_outlined,
                 const Color(0xFFDFEEE7),
-                () => widget.onNavigate(1),
+                widget.onOpenReminders ?? () => widget.onNavigate(1),
               ),
             ],
           ),

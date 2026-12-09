@@ -1,5 +1,6 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
+
+import 'assignment_reminder.dart';
 
 class Assignment {
   final String id;
@@ -9,6 +10,7 @@ class Assignment {
   final DateTime dueDate;
   final String priority;
   final bool isCompleted;
+  final AssignmentReminder? reminder;
 
   const Assignment({
     required this.id,
@@ -18,11 +20,10 @@ class Assignment {
     required this.dueDate,
     required this.priority,
     this.isCompleted = false,
+    this.reminder,
   });
 
-  factory Assignment.fromFirestore(
-    DocumentSnapshot<Map<String, dynamic>> doc,
-  ) {
+  factory Assignment.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data()!;
 
     return Assignment(
@@ -33,6 +34,7 @@ class Assignment {
       dueDate: (data['dueDate'] as Timestamp).toDate(),
       priority: data['priority'] ?? 'Medium',
       isCompleted: data['isCompleted'] ?? false,
+      reminder: AssignmentReminder.fromFirestore(data['reminder']),
     );
   }
 
