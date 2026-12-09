@@ -16,7 +16,9 @@ Future<void> main() async {
 }
 
 class StudyMateApp extends StatelessWidget {
-  const StudyMateApp({super.key});
+  const StudyMateApp({super.key, this.home = const AuthGate()});
+
+  final Widget home;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +29,7 @@ class StudyMateApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF9B7EBD)),
         useMaterial3: true,
       ),
-      home: const AuthGate(),
+      home: home,
     );
   }
 }
