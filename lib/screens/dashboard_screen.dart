@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../models/assignment_model.dart';
+import '../services/assignment_service.dart';
 import 'assignment_screens.dart';
 import 'tools_screens.dart';
 import 'profile_screens.dart';
@@ -10,8 +12,7 @@ class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
   @override
-  State<DashboardScreen> createState() =>
-      _DashboardScreenState();
+  State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
@@ -26,8 +27,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget buildHome() {
     final user = FirebaseAuth.instance.currentUser;
 
-    final name =
-        user?.displayName?.split(' ').first ?? 'Student';
+    final name = user?.displayName?.split(' ').first ?? 'Student';
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -45,61 +45,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
           Text(
             "Let's make today productive.",
-            style: GoogleFonts.poppins(
-              color: Colors.grey.shade600,
-            ),
+            style: GoogleFonts.poppins(color: Colors.grey.shade600),
           ),
 
           const SizedBox(height: 25),
 
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: const Color(0xFF8EBAD8),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Assignment Progress',
-                  style:GoogleFonts.quicksand(
-                    fontSize: 18,
-                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF304C66),
-                  ),
-                ),
-
-                const SizedBox(height: 10),
-
-                Text(
-                  '0%',
-                  style: GoogleFonts.poppins(
-                    fontSize: 36,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF304C66),
-                  ),
-                ),
-
-                 Text(
-                  '0 assignments completed',
-                  style:  GoogleFonts.quicksand(
-                    color: Color(0xFF304C66),
-                  ),
-                ),
-
-                const SizedBox(height: 15),
-
-                const LinearProgressIndicator(
-                  value: 0,
-                  backgroundColor: Color(0xFFD6E8F5),
-                  color: Colors.white,
-                  minHeight: 8,
-                ),
-              ],
-            ),
-          ),
+          const AssignmentProgressCard(),
 
           const SizedBox(height: 25),
 
@@ -163,9 +114,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
           const SizedBox(height: 15),
 
-          const Center(
-            child: Text('No upcoming assignments yet.'),
-          ),
+          const Center(child: Text('No upcoming assignments yet.')),
         ],
       ),
     );
@@ -181,9 +130,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       color: color,
       elevation: 0,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -191,11 +138,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                icon,
-                size: 32,
-                color: const Color(0xFF304C66),
-              ),
+              Icon(icon, size: 32, color: const Color(0xFF304C66)),
 
               const SizedBox(height: 8),
 
@@ -230,10 +173,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         backgroundColor: const Color(0xFF8EBAD8),
         title: Text(
           'StudyMate',
-          style: GoogleFonts.pacifico(
-            color: Colors.white,
-            fontSize: 26,
-          ),
+          style: GoogleFonts.pacifico(color: Colors.white, fontSize: 26),
         ),
       ),
 
@@ -265,6 +205,82 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class AssignmentProgressCard extends StatefulWidget {
+  const AssignmentProgressCard({super.key, this.assignments});
+
+  final Stream<List<Assignment>>? assignments;
+
+  @override
+  State<AssignmentProgressCard> createState() => _AssignmentProgressCardState();
+}
+
+class _AssignmentProgressCardState extends State<AssignmentProgressCard> {
+  late final Stream<List<Assignment>> _assignments =
+      widget.assignments ?? AssignmentService().getAssignments();
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<List<Assignment>>(
+      stream: _assignments,
+      builder: (context, snapshot) {
+        final assignments = snapshot.data ?? const <Assignment>[];
+        final completed = assignments.where((item) => item.isCompleted).length;
+        final ratio = assignments.isEmpty
+            ? 0.0
+            : completed / assignments.length;
+        final waiting = !snapshot.hasData && !snapshot.hasError;
+        final status = switch (snapshot) {
+          AsyncSnapshot(hasError: true) => 'Unable to load assignment progress',
+          _ when waiting => 'Loading assignments…',
+          _ => '$completed assignments completed',
+        };
+
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: const Color(0xFF8EBAD8),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Assignment Progress',
+                style: GoogleFonts.quicksand(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF304C66),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                snapshot.hasData ? '${(ratio * 100).round()}%' : '—',
+                style: GoogleFonts.poppins(
+                  fontSize: 36,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF304C66),
+                ),
+              ),
+              Text(
+                status,
+                style: GoogleFonts.quicksand(color: const Color(0xFF304C66)),
+              ),
+              const SizedBox(height: 15),
+              LinearProgressIndicator(
+                value: waiting ? null : ratio,
+                backgroundColor: const Color(0xFFD6E8F5),
+                color: Colors.white,
+                minHeight: 8,
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
