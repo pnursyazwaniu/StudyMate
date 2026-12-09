@@ -50,6 +50,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   .first ??
               'Student',
           onNavigate: changePage,
+          onOpenGpa: () => ToolsScreen.openGpaCalculator(context),
         ),
       },
 
@@ -89,10 +90,12 @@ class DashboardHome extends StatefulWidget {
     required this.name,
     required this.onNavigate,
     this.watchAssignments,
+    this.onOpenGpa,
   });
 
   final String name;
   final ValueChanged<int> onNavigate;
+  final VoidCallback? onOpenGpa;
   final Stream<List<Assignment>> Function()? watchAssignments;
 
   @override
@@ -173,7 +176,7 @@ class _DashboardHomeState extends State<DashboardHome> {
                 'GPA Calculator',
                 Icons.calculate_outlined,
                 const Color(0xFFE7E1F5),
-                () => widget.onNavigate(2),
+                widget.onOpenGpa ?? () => widget.onNavigate(2),
               ),
 
               menuCard(

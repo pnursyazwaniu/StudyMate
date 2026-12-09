@@ -1,0 +1,38 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /users/{userId}/assignments/{assignmentId} {
+      allow read, create, update, delete:
+        if request.auth != null
+        && request.auth.uid == userId;
+    }
+
+    match /users/{userId}/subjects/{subjectId} {
+      allow read, create:
+        if request.auth != null
+        && request.auth.uid == userId;
+    }
+
+    match /users/{userId}/semesterResults/{semesterId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isValidResult() {
+        let result = request.resource.data;
+        return semesterId.matches('^[1-7]$')
+          && result.keys().hasAll(['semester', 'courses'])
+          && result.keys().hasOnly(['semester', 'courses'])
+          && result.semester is int
+          && result.semester == int(semesterId)
+          && result.courses is list;
+      }
+
+      allow read: if isOwner();
+      allow create, update: if isOwner() && isValidResult();
+    }
+
+  }
+}
