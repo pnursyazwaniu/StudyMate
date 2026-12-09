@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -24,18 +26,106 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
   }
 
-  Widget buildHome() {
-    final user = FirebaseAuth.instance.currentUser;
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F9FC),
 
-    final name = user?.displayName?.split(' ').first ?? 'Student';
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF8EBAD8),
+        title: Text(
+          'StudyMate',
+          style: GoogleFonts.pacifico(color: Colors.white, fontSize: 26),
+        ),
+      ),
 
+      body: switch (selectedIndex) {
+        1 => const AssignmentScreen(),
+        2 => const ToolsScreen(),
+        3 => const ProfileScreen(),
+        _ => DashboardHome(
+          name:
+              FirebaseAuth.instance.currentUser?.displayName
+                  ?.split(' ')
+                  .first ??
+              'Student',
+          onNavigate: changePage,
+        ),
+      },
+
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: selectedIndex,
+        onTap: changePage,
+        type: BottomNavigationBarType.fixed,
+        selectedItemColor: const Color(0xFF304C66),
+        unselectedItemColor: Colors.grey,
+        backgroundColor: Colors.white,
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home_outlined),
+            label: 'Home',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.assignment_outlined),
+            label: 'Tasks',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.calculate_outlined),
+            label: 'Tools',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person_outline),
+            label: 'Profile',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class DashboardHome extends StatefulWidget {
+  const DashboardHome({
+    super.key,
+    required this.name,
+    required this.onNavigate,
+    this.watchAssignments,
+  });
+
+  final String name;
+  final ValueChanged<int> onNavigate;
+  final Stream<List<Assignment>> Function()? watchAssignments;
+
+  @override
+  State<DashboardHome> createState() => _DashboardHomeState();
+}
+
+class _DashboardHomeState extends State<DashboardHome> {
+  late Stream<List<Assignment>> _assignments = _watchAssignments();
+
+  Stream<List<Assignment>> _watchAssignments() =>
+      widget.watchAssignments?.call() ?? AssignmentService().getAssignments();
+
+  void _retry() {
+    setState(() => _assignments = _watchAssignments());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<List<Assignment>>(
+      key: ObjectKey(_assignments),
+      stream: _assignments,
+      builder: (context, snapshot) => _buildContent(snapshot),
+    );
+  }
+
+  Widget _buildContent(AsyncSnapshot<List<Assignment>> snapshot) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Hello, $name! ♡',
+            'Hello, ${widget.name}! ♡',
             style: GoogleFonts.poppins(
               fontSize: 26,
               fontWeight: FontWeight.bold,
@@ -50,7 +140,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
           const SizedBox(height: 25),
 
-          const AssignmentProgressCard(),
+          AssignmentProgressCard(snapshot: snapshot),
 
           const SizedBox(height: 25),
 
@@ -76,45 +166,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 'Assignments',
                 Icons.assignment_outlined,
                 const Color(0xFFD6E8F5),
-                () => changePage(1),
+                () => widget.onNavigate(1),
               ),
 
               menuCard(
                 'GPA Calculator',
                 Icons.calculate_outlined,
                 const Color(0xFFE7E1F5),
-                () => changePage(2),
+                () => widget.onNavigate(2),
               ),
 
               menuCard(
                 'Focus Timer',
                 Icons.timer_outlined,
                 const Color(0xFFF4E1EB),
-                () => changePage(2),
+                () => widget.onNavigate(2),
               ),
 
               menuCard(
                 'Reminders',
                 Icons.notifications_outlined,
                 const Color(0xFFDFEEE7),
-                () => changePage(1),
+                () => widget.onNavigate(1),
               ),
             ],
           ),
 
           const SizedBox(height: 25),
 
-          Text(
-            'Upcoming Deadlines',
-            style: GoogleFonts.quicksand(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
+          _UpcomingDeadlines(
+            snapshot: snapshot,
+            onViewAll: () => widget.onNavigate(1),
+            onRetry: _retry,
           ),
-
-          const SizedBox(height: 15),
-
-          const Center(child: Text('No upcoming assignments yet.')),
         ],
       ),
     );
@@ -156,52 +240,62 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
   }
+}
+
+class AssignmentProgressCard extends StatelessWidget {
+  const AssignmentProgressCard({super.key, required this.snapshot});
+
+  final AsyncSnapshot<List<Assignment>> snapshot;
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      buildHome(),
-      const AssignmentScreen(),
-      const ToolsScreen(),
-      const ProfileScreen(),
-    ];
+    final assignments = snapshot.data ?? const <Assignment>[];
+    final completed = assignments.where((item) => item.isCompleted).length;
+    final ratio = assignments.isEmpty ? 0.0 : completed / assignments.length;
+    final waiting = !snapshot.hasData && !snapshot.hasError;
+    final status = switch (snapshot) {
+      AsyncSnapshot(hasError: true) => 'Unable to load assignment progress',
+      _ when waiting => 'Loading assignments…',
+      _ => '$completed assignments completed',
+    };
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F9FC),
-
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF8EBAD8),
-        title: Text(
-          'StudyMate',
-          style: GoogleFonts.pacifico(color: Colors.white, fontSize: 26),
-        ),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFF8EBAD8),
+        borderRadius: BorderRadius.circular(20),
       ),
-
-      body: pages[selectedIndex],
-
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: selectedIndex,
-        onTap: changePage,
-        type: BottomNavigationBarType.fixed,
-        selectedItemColor: const Color(0xFF304C66),
-        unselectedItemColor: Colors.grey,
-        backgroundColor: Colors.white,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            label: 'Home',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Assignment Progress',
+            style: GoogleFonts.quicksand(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFF304C66),
+            ),
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.assignment_outlined),
-            label: 'Tasks',
+          const SizedBox(height: 10),
+          Text(
+            snapshot.hasData ? '${(ratio * 100).round()}%' : '—',
+            style: GoogleFonts.poppins(
+              fontSize: 36,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFF304C66),
+            ),
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.calculate_outlined),
-            label: 'Tools',
+          Text(
+            status,
+            style: GoogleFonts.quicksand(color: const Color(0xFF304C66)),
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline),
-            label: 'Profile',
+          const SizedBox(height: 15),
+          LinearProgressIndicator(
+            value: waiting ? null : ratio,
+            backgroundColor: const Color(0xFFD6E8F5),
+            color: Colors.white,
+            minHeight: 8,
           ),
         ],
       ),
@@ -209,78 +303,157 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 }
 
-class AssignmentProgressCard extends StatefulWidget {
-  const AssignmentProgressCard({super.key, this.assignments});
+class _UpcomingDeadlines extends StatefulWidget {
+  const _UpcomingDeadlines({
+    required this.snapshot,
+    required this.onViewAll,
+    required this.onRetry,
+  });
 
-  final Stream<List<Assignment>>? assignments;
+  final AsyncSnapshot<List<Assignment>> snapshot;
+  final VoidCallback onViewAll;
+  final VoidCallback onRetry;
 
   @override
-  State<AssignmentProgressCard> createState() => _AssignmentProgressCardState();
+  State<_UpcomingDeadlines> createState() => _UpcomingDeadlinesState();
 }
 
-class _AssignmentProgressCardState extends State<AssignmentProgressCard> {
-  late final Stream<List<Assignment>> _assignments =
-      widget.assignments ?? AssignmentService().getAssignments();
+class _UpcomingDeadlinesState extends State<_UpcomingDeadlines> {
+  late Timer _midnightTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleMidnightRefresh();
+  }
+
+  void _scheduleMidnightRefresh() {
+    final now = DateTime.now();
+    final midnight = DateTime(now.year, now.month, now.day + 1);
+    _midnightTimer = Timer(midnight.difference(now), () {
+      setState(() {});
+      _scheduleMidnightRefresh();
+    });
+  }
+
+  @override
+  void dispose() {
+    _midnightTimer.cancel();
+    super.dispose();
+  }
+
+  Widget _buildAssignments(BuildContext context) {
+    final snapshot = widget.snapshot;
+    if (snapshot.hasError) {
+      return Column(
+        children: [
+          const Text('Unable to load upcoming assignments.'),
+          TextButton(onPressed: widget.onRetry, child: const Text('Retry')),
+        ],
+      );
+    }
+    if (!snapshot.hasData &&
+        snapshot.connectionState == ConnectionState.waiting) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: CircularProgressIndicator(
+          color: primaryBlue,
+          semanticsLabel: 'Loading upcoming deadlines',
+        ),
+      );
+    }
+
+    // AssignmentService delivers snapshots in ascending due-date order.
+    final assignments = snapshot.data ?? const <Assignment>[];
+    final upcoming = assignments.where((item) => !item.isCompleted).take(3);
+    if (upcoming.isEmpty) {
+      return const Text('No upcoming assignments yet.');
+    }
+
+    final today = DateTime.now();
+    return Column(
+      children: [
+        for (final item in upcoming) _deadlineCard(context, item, today),
+      ],
+    );
+  }
+
+  Widget _deadlineCard(
+    BuildContext context,
+    Assignment assignment,
+    DateTime today,
+  ) {
+    final due = assignment.dueDate.toLocal();
+    // Compare calendar dates so a daylight-saving change cannot shift the label.
+    final days = DateTime.utc(
+      due.year,
+      due.month,
+      due.day,
+    ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
+    final status = switch (days) {
+      < 0 => 'Overdue',
+      0 => 'Today',
+      1 => 'Tomorrow',
+      _ => '$days days left',
+    };
+
+    return Card(
+      color: Colors.white,
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 8),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: ListTile(
+        leading: const CircleAvatar(
+          backgroundColor: primaryBlue,
+          foregroundColor: darkBlue,
+          child: Icon(Icons.event_outlined),
+        ),
+        title: Text(
+          assignment.title,
+          style: GoogleFonts.poppins(
+            fontWeight: FontWeight.w600,
+            color: darkBlue,
+          ),
+        ),
+        subtitle: Text(
+          '${assignment.subject}\nDue ${MaterialLocalizations.of(context).formatShortDate(due)}\n$status',
+          style: GoogleFonts.quicksand(color: darkBlue),
+        ),
+        isThreeLine: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<List<Assignment>>(
-      stream: _assignments,
-      builder: (context, snapshot) {
-        final assignments = snapshot.data ?? const <Assignment>[];
-        final completed = assignments.where((item) => item.isCompleted).length;
-        final ratio = assignments.isEmpty
-            ? 0.0
-            : completed / assignments.length;
-        final waiting = !snapshot.hasData && !snapshot.hasError;
-        final status = switch (snapshot) {
-          AsyncSnapshot(hasError: true) => 'Unable to load assignment progress',
-          _ when waiting => 'Loading assignments…',
-          _ => '$completed assignments completed',
-        };
-
-        return Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: const Color(0xFF8EBAD8),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Assignment Progress',
-                style: GoogleFonts.quicksand(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF304C66),
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              'Upcoming Deadlines',
+              style: GoogleFonts.quicksand(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
               ),
-              const SizedBox(height: 10),
-              Text(
-                snapshot.hasData ? '${(ratio * 100).round()}%' : '—',
-                style: GoogleFonts.poppins(
-                  fontSize: 36,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF304C66),
-                ),
+            ),
+            TextButton(
+              onPressed: widget.onViewAll,
+              style: TextButton.styleFrom(foregroundColor: darkBlue),
+              child: Text(
+                'View All',
+                style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
               ),
-              Text(
-                status,
-                style: GoogleFonts.quicksand(color: const Color(0xFF304C66)),
-              ),
-              const SizedBox(height: 15),
-              LinearProgressIndicator(
-                value: waiting ? null : ratio,
-                backgroundColor: const Color(0xFFD6E8F5),
-                color: Colors.white,
-                minHeight: 8,
-              ),
-            ],
-          ),
-        );
-      },
+            ),
+          ],
+        ),
+        const SizedBox(height: 15),
+        Center(child: _buildAssignments(context)),
+      ],
     );
   }
 }

@@ -31,6 +31,7 @@ void main() {
     'Poppins-Regular.ttf',
     'Poppins-Medium.ttf',
     'Poppins-Bold.ttf',
+    'Poppins-SemiBold.ttf',
     'Quicksand-Regular.ttf',
     'Quicksand-Bold.ttf',
   ];
@@ -59,7 +60,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: AssignmentProgressCard(assignments: assignments.stream),
+          body: StreamBuilder<List<Assignment>>(
+            stream: assignments.stream,
+            builder: (context, snapshot) =>
+                AssignmentProgressCard(snapshot: snapshot),
+          ),
         ),
       ),
     );
@@ -146,5 +151,137 @@ void main() {
     auth.add(null);
     await tester.pump();
     expect(find.byType(LoginScreen), findsOneWidget);
+  });
+
+  testWidgets('Deadlines and progress follow one ordered assignment stream', (
+    tester,
+  ) async {
+    final assignments = StreamController<List<Assignment>>(sync: true);
+    addTearDown(assignments.close);
+    int? selectedTab;
+    var subscriptions = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DashboardHome(
+            name: 'Student',
+            onNavigate: (index) => selectedTab = index,
+            watchAssignments: () {
+              subscriptions++;
+              return assignments.stream;
+            },
+          ),
+        ),
+      ),
+    );
+
+    expect(find.bySemanticsLabel('Loading upcoming deadlines'), findsOneWidget);
+    final today = DateTime.now();
+    Assignment due(String title, int days, {bool completed = false}) =>
+        Assignment(
+          id: title,
+          title: title,
+          subject: 'CSC661',
+          description: '',
+          dueDate: DateTime(today.year, today.month, today.day + days),
+          priority: 'Medium',
+          isCompleted: completed,
+        );
+
+    final overdue = due('Lab report', -1);
+    final dueToday = due('Prototype', 0);
+    final tomorrow = due('Demo', 1);
+    final later = due('Reflection', 3);
+    final completed = due('Finished quiz', -2, completed: true);
+
+    assignments.add([completed, overdue, dueToday, tomorrow, later]);
+    await tester.pump();
+    expect(find.text('Finished quiz'), findsNothing);
+    expect(find.text('Reflection'), findsNothing);
+    expect(find.text('20%'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Lab report')).dy,
+      lessThan(tester.getTopLeft(find.text('Prototype')).dy),
+    );
+    expect(
+      tester.getTopLeft(find.text('Prototype')).dy,
+      lessThan(tester.getTopLeft(find.text('Demo')).dy),
+    );
+    final dueDate = MaterialLocalizations.of(
+      tester.element(find.text('Prototype')),
+    ).formatShortDate(dueToday.dueDate);
+    expect(find.text('CSC661\nDue $dueDate\nToday'), findsOneWidget);
+    expect(find.textContaining('\nOverdue'), findsOneWidget);
+    expect(find.textContaining('\nTomorrow'), findsOneWidget);
+
+    // The earliest item is completed, the next item is edited, and a new due
+    // date enters the first three. An existing item is then deleted.
+    final edited = due('Revised prototype', 0);
+    final added = due('Worksheet', 2);
+    assignments.add([
+      completed,
+      due('Lab report', -1, completed: true),
+      edited,
+      tomorrow,
+      added,
+      later,
+    ]);
+    await tester.pump();
+    expect(find.text('Lab report'), findsNothing);
+    expect(find.text('Prototype'), findsNothing);
+    expect(find.text('Revised prototype'), findsOneWidget);
+    expect(find.text('Worksheet'), findsOneWidget);
+    expect(find.text('2 assignments completed'), findsOneWidget);
+    assignments.add([completed, edited, added, later]);
+    await tester.pump();
+    expect(find.text('Demo'), findsNothing);
+    expect(find.text('Reflection'), findsOneWidget);
+    expect(find.textContaining('\n3 days left'), findsOneWidget);
+
+    final viewAll = find.text('View All');
+    await tester.ensureVisible(viewAll);
+    await tester.pump();
+    await tester.tap(viewAll);
+    expect(selectedTab, 1);
+    expect(subscriptions, 1);
+  });
+
+  testWidgets('Deadlines retry the stream and show the empty state', (
+    tester,
+  ) async {
+    final first = StreamController<List<Assignment>>(sync: true);
+    final retry = StreamController<List<Assignment>>(sync: true);
+    addTearDown(first.close);
+    addTearDown(retry.close);
+    var attempts = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DashboardHome(
+            name: 'Student',
+            onNavigate: (_) {},
+            watchAssignments: () =>
+                attempts++ == 0 ? first.stream : retry.stream,
+          ),
+        ),
+      ),
+    );
+
+    first.addError(StateError('offline'));
+    await tester.pump();
+    expect(find.text('Unable to load upcoming assignments.'), findsOneWidget);
+    final retryButton = find.text('Retry');
+    await tester.ensureVisible(retryButton);
+    await tester.pump();
+    await tester.tap(retryButton);
+    await tester.pump();
+    expect(attempts, 2);
+    expect(find.bySemanticsLabel('Loading upcoming deadlines'), findsOneWidget);
+    retry.add([_assignment('Completed report', completed: true)]);
+    await tester.pump();
+    expect(find.text('No upcoming assignments yet.'), findsOneWidget);
+    expect(find.text('Completed report'), findsNothing);
+    expect(find.text('100%'), findsOneWidget);
   });
 }
