@@ -98,83 +98,92 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F9FC),
+    return PopScope(
+      canPop: selectedIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && selectedIndex != 0) changePage(0);
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF5F9FC),
 
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF8EBAD8),
-        title: Text(
-          'StudyMate',
-          style: GoogleFonts.pacifico(color: Colors.white, fontSize: 26),
+        appBar: AppBar(
+          backgroundColor: const Color(0xFF8EBAD8),
+          title: Text(
+            'StudyMate',
+            style: GoogleFonts.pacifico(
+              color: const Color(0xFF304C66),
+              fontSize: 26,
+            ),
+          ),
         ),
-      ),
 
-      body: StreamBuilder<StudyProfile?>(
-        key: ObjectKey(_profile),
-        stream: _profile,
-        builder: (context, snapshot) {
-          final profile = snapshot.data;
-          void openGpa([int? semester]) => ToolsScreen.openGpaCalculator(
-            context,
-            initialSemester: semester ?? profile?.currentSemester,
-          );
+        body: StreamBuilder<StudyProfile?>(
+          key: ObjectKey(_profile),
+          stream: _profile,
+          builder: (context, snapshot) {
+            final profile = snapshot.data;
+            void openGpa([int? semester]) => ToolsScreen.openGpaCalculator(
+              context,
+              initialSemester: semester ?? profile?.currentSemester,
+            );
 
-          return switch (selectedIndex) {
-            1 => const AssignmentScreen(),
-            2 => ToolsScreen(
-              onOpenFocusTimer: _openFocusTimer,
-              onOpenGpa: openGpa,
-            ),
-            3 => ProfileScreen(
-              user: _user,
-              profile: snapshot,
-              onSave: _profileService.save,
-              onRetryProfile: () =>
-                  setState(() => _profile = _profileService.watchProfile()),
-              onOpenGpa: openGpa,
-              onSignOut: _signOut,
-            ),
-            _ => DashboardHome(
-              name:
-                  profile?.displayName ??
-                  (_user.displayName ?? 'Student')
-                      .trim()
-                      .split(RegExp(r'\s+'))
-                      .first,
-              onNavigate: changePage,
-              onOpenGpa: openGpa,
-              onOpenFocusTimer: _openFocusTimer,
-              onOpenReminders: _openReminders,
-            ),
-          };
-        },
-      ),
+            return switch (selectedIndex) {
+              1 => const AssignmentScreen(),
+              2 => ToolsScreen(
+                onOpenFocusTimer: _openFocusTimer,
+                onOpenGpa: openGpa,
+              ),
+              3 => ProfileScreen(
+                user: _user,
+                profile: snapshot,
+                onSave: _profileService.save,
+                onRetryProfile: () =>
+                    setState(() => _profile = _profileService.watchProfile()),
+                onOpenGpa: openGpa,
+                onSignOut: _signOut,
+              ),
+              _ => DashboardHome(
+                name:
+                    profile?.displayName ??
+                    (_user.displayName ?? 'Student')
+                        .trim()
+                        .split(RegExp(r'\s+'))
+                        .first,
+                onNavigate: changePage,
+                onOpenGpa: openGpa,
+                onOpenFocusTimer: _openFocusTimer,
+                onOpenReminders: _openReminders,
+              ),
+            };
+          },
+        ),
 
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: selectedIndex,
-        onTap: changePage,
-        type: BottomNavigationBarType.fixed,
-        selectedItemColor: const Color(0xFF304C66),
-        unselectedItemColor: Colors.grey,
-        backgroundColor: Colors.white,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            label: 'Home',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.assignment_outlined),
-            label: 'Tasks',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.calculate_outlined),
-            label: 'Tools',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline),
-            label: 'Profile',
-          ),
-        ],
+        bottomNavigationBar: BottomNavigationBar(
+          currentIndex: selectedIndex,
+          onTap: changePage,
+          type: BottomNavigationBarType.fixed,
+          selectedItemColor: const Color(0xFF304C66),
+          unselectedItemColor: Colors.grey,
+          backgroundColor: Colors.white,
+          items: const [
+            BottomNavigationBarItem(
+              icon: Icon(Icons.home_outlined),
+              label: 'Home',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.assignment_outlined),
+              label: 'Tasks',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.calculate_outlined),
+              label: 'Tools',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.person_outline),
+              label: 'Profile',
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -257,42 +266,54 @@ class _DashboardHomeState extends State<DashboardHome> {
 
           const SizedBox(height: 15),
 
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            childAspectRatio: 1.35,
-            children: [
-              menuCard(
-                'Assignments',
-                Icons.assignment_outlined,
-                const Color(0xFFD6E8F5),
-                () => widget.onNavigate(1),
-              ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final shortcuts = [
+                menuCard(
+                  'Assignments',
+                  Icons.assignment_outlined,
+                  const Color(0xFFD6E8F5),
+                  () => widget.onNavigate(1),
+                ),
 
-              menuCard(
-                'GPA Calculator',
-                Icons.calculate_outlined,
-                const Color(0xFFE7E1F5),
-                widget.onOpenGpa ?? () => widget.onNavigate(2),
-              ),
+                menuCard(
+                  'GPA Calculator',
+                  Icons.calculate_outlined,
+                  const Color(0xFFE7E1F5),
+                  widget.onOpenGpa ?? () => widget.onNavigate(2),
+                ),
 
-              menuCard(
-                'Focus Timer',
-                Icons.timer_outlined,
-                const Color(0xFFF4E1EB),
-                widget.onOpenFocusTimer ?? () => widget.onNavigate(2),
-              ),
+                menuCard(
+                  'Focus Timer',
+                  Icons.timer_outlined,
+                  const Color(0xFFF4E1EB),
+                  widget.onOpenFocusTimer ?? () => widget.onNavigate(2),
+                ),
 
-              menuCard(
-                'Reminders',
-                Icons.notifications_outlined,
-                const Color(0xFFDFEEE7),
-                widget.onOpenReminders ?? () => widget.onNavigate(1),
-              ),
-            ],
+                menuCard(
+                  'Reminders',
+                  Icons.notifications_outlined,
+                  const Color(0xFFDFEEE7),
+                  widget.onOpenReminders ?? () => widget.onNavigate(1),
+                ),
+              ];
+              if (constraints.maxWidth < 300 ||
+                  MediaQuery.textScalerOf(context).scale(14) > 16) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: shortcuts,
+                );
+              }
+              return GridView.count(
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: 1.35,
+                children: shortcuts,
+              );
+            },
           ),
 
           const SizedBox(height: 25),
@@ -323,6 +344,7 @@ class _DashboardHomeState extends State<DashboardHome> {
         child: Padding(
           padding: const EdgeInsets.all(15),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icon, size: 32, color: const Color(0xFF304C66)),
@@ -391,7 +413,7 @@ class AssignmentProgressCard extends StatelessWidget {
           ),
           Text(
             status,
-            style: GoogleFonts.quicksand(color: const Color(0xFF304C66)),
+            style: GoogleFonts.quicksand(color: const Color(0xFF243C52)),
           ),
           const SizedBox(height: 15),
           LinearProgressIndicator(

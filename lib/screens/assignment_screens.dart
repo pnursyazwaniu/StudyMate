@@ -1,6 +1,5 @@
-
-
 import 'package:flutter/material.dart';
+
 import '../models/assignment_model.dart';
 import '../services/assignment_service.dart';
 import '../services/subject_service.dart';
@@ -13,8 +12,7 @@ class AssignmentScreen extends StatefulWidget {
   const AssignmentScreen({super.key});
 
   @override
-  State<AssignmentScreen> createState() =>
-      _AssignmentScreenState();
+  State<AssignmentScreen> createState() => _AssignmentScreenState();
 }
 
 class _AssignmentScreenState extends State<AssignmentScreen> {
@@ -33,9 +31,8 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
   void showMessage(String message) {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   String formatDate(DateTime date) {
@@ -46,10 +43,8 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
     final saved = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AssignmentForm(
-        assignment: assignment,
-        service: _service,
-      ),
+      builder: (context) =>
+          AssignmentForm(assignment: assignment, service: _service),
     );
 
     if (saved == true) {
@@ -61,18 +56,14 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
     }
   }
 
-  Future<void> deleteAssignment(
-    Assignment assignment,
-  ) async {
+  Future<void> deleteAssignment(Assignment assignment) async {
     if (_busyIds.contains(assignment.id)) return;
 
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Assignment'),
-        content: Text(
-          'Are you sure you want to delete "${assignment.title}"?',
-        ),
+        content: Text('Are you sure you want to delete "${assignment.title}"?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -106,24 +97,16 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
     }
   }
 
-  Future<void> toggleCompleted(
-    Assignment assignment,
-    bool value,
-  ) async {
+  Future<void> toggleCompleted(Assignment assignment, bool value) async {
     if (_busyIds.contains(assignment.id)) return;
 
     setState(() => _busyIds.add(assignment.id));
 
     try {
-      await _service.toggleCompleted(
-        assignment.id,
-        value,
-      );
+      await _service.toggleCompleted(assignment.id, value);
 
       showMessage(
-        value
-            ? 'Assignment completed!'
-            : 'Assignment marked as pending.',
+        value ? 'Assignment completed!' : 'Assignment marked as pending.',
       );
     } catch (e) {
       showMessage('Unable to update. Please try again.');
@@ -149,9 +132,9 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
     final color = priorityColor(assignment.priority);
     final today = DateUtils.dateOnly(DateTime.now());
 
-    final overdue = !assignment.isCompleted &&
-        DateUtils.dateOnly(assignment.dueDate)
-            .isBefore(today);
+    final overdue =
+        !assignment.isCompleted &&
+        DateUtils.dateOnly(assignment.dueDate).isBefore(today);
 
     final busy = _busyIds.contains(assignment.id);
 
@@ -159,9 +142,7 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
       elevation: 0,
       color: Colors.white,
       margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Row(
@@ -203,11 +184,11 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
                         color: darkBlue,
                       ),
                     ),
-                    if (SubjectService.defaultSubjects
-                        .containsKey(assignment.subject))
+                    if (SubjectService.defaultSubjects.containsKey(
+                      assignment.subject,
+                    ))
                       Text(
-                        SubjectService.defaultSubjects[
-                            assignment.subject]!,
+                        SubjectService.defaultSubjects[assignment.subject]!,
                         style: TextStyle(
                           fontSize: 12,
                           color: Colors.grey.shade700,
@@ -227,12 +208,12 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
                           color: darkBlue,
                         ),
                         const SizedBox(width: 5),
-                        Text(
-                          formatDate(assignment.dueDate),
-                          style: TextStyle(
-                            color: overdue
-                                ? Colors.red.shade700
-                                : darkBlue,
+                        Flexible(
+                          child: Text(
+                            formatDate(assignment.dueDate),
+                            style: TextStyle(
+                              color: overdue ? Colors.red.shade700 : darkBlue,
+                            ),
                           ),
                         ),
                       ],
@@ -249,8 +230,7 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: color.withAlpha(25),
-                            borderRadius:
-                                BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
                             assignment.priority,
@@ -289,14 +269,8 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
                 }
               },
               itemBuilder: (context) => const [
-                PopupMenuItem(
-                  value: 'edit',
-                  child: Text('Edit'),
-                ),
-                PopupMenuItem(
-                  value: 'delete',
-                  child: Text('Delete'),
-                ),
+                PopupMenuItem(value: 'edit', child: Text('Edit')),
+                PopupMenuItem(value: 'delete', child: Text('Delete')),
               ],
             ),
           ],
@@ -324,47 +298,43 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
                 ),
               ),
               const SizedBox(height: 5),
-              const Text(
-                'Organise your tasks and deadlines.',
-              ),
+              const Text('Organise your tasks and deadlines.'),
               const SizedBox(height: 20),
               Expanded(
                 child: StreamBuilder<List<Assignment>>(
+                  key: ObjectKey(_stream),
                   stream: _stream,
                   builder: (context, snapshot) {
                     if (snapshot.hasError) {
                       return Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.error_outline,
-                              size: 48,
-                            ),
-                            const SizedBox(height: 12),
-                            const Text(
-                              'Unable to load assignments.',
-                            ),
-                            TextButton.icon(
-                              onPressed: () {
-                                setState(() {
-                                  _stream =
-                                      _service.getAssignments();
-                                });
-                              },
-                              icon: const Icon(Icons.refresh),
-                              label: const Text('Retry'),
-                            ),
-                          ],
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.error_outline, size: 48),
+                              const SizedBox(height: 12),
+                              const Text('Unable to load assignments.'),
+                              TextButton.icon(
+                                onPressed: () {
+                                  setState(() {
+                                    _stream = _service.getAssignments();
+                                  });
+                                },
+                                icon: const Icon(Icons.refresh),
+                                label: const Text('Retry'),
+                              ),
+                            ],
+                          ),
                         ),
                       );
                     }
 
-                    if (snapshot.connectionState ==
-                            ConnectionState.waiting &&
+                    if (snapshot.connectionState == ConnectionState.waiting &&
                         !snapshot.hasData) {
                       return const Center(
-                        child: CircularProgressIndicator(),
+                        child: CircularProgressIndicator(
+                          semanticsLabel: "Loading assignments",
+                        ),
                       );
                     }
 
@@ -372,26 +342,28 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
 
                     if (assignments.isEmpty) {
                       return const Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.assignment_outlined,
-                              size: 80,
-                              color: primaryBlue,
-                            ),
-                            SizedBox(height: 15),
-                            Text(
-                              'No assignments yet',
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                                color: darkBlue,
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.assignment_outlined,
+                                size: 80,
+                                color: primaryBlue,
                               ),
-                            ),
-                            SizedBox(height: 8),
-                            Text('Add your first assignment!'),
-                          ],
+                              SizedBox(height: 15),
+                              Text(
+                                'No assignments yet',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: darkBlue,
+                                ),
+                              ),
+                              SizedBox(height: 8),
+                              Text('Add your first assignment!'),
+                            ],
+                          ),
                         ),
                       );
                     }
@@ -399,9 +371,7 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
                     return ListView.builder(
                       itemCount: assignments.length,
                       itemBuilder: (context, index) {
-                        return assignmentCard(
-                          assignments[index],
-                        );
+                        return assignmentCard(assignments[index]);
                       },
                     );
                   },
@@ -435,15 +405,10 @@ class AssignmentForm extends StatefulWidget {
   final Assignment? assignment;
   final AssignmentService service;
 
-  const AssignmentForm({
-    super.key,
-    this.assignment,
-    required this.service,
-  });
+  const AssignmentForm({super.key, this.assignment, required this.service});
 
   @override
-  State<AssignmentForm> createState() =>
-      _AssignmentFormState();
+  State<AssignmentForm> createState() => _AssignmentFormState();
 }
 
 class _AssignmentFormState extends State<AssignmentForm> {
@@ -484,8 +449,7 @@ class _AssignmentFormState extends State<AssignmentForm> {
 
     selectedSubject = widget.assignment?.subject;
 
-    dueDate =
-        widget.assignment?.dueDate ?? DateTime.now();
+    dueDate = widget.assignment?.dueDate ?? DateTime.now();
 
     priority = widget.assignment?.priority ?? 'Medium';
 
@@ -503,9 +467,7 @@ class _AssignmentFormState extends State<AssignmentForm> {
   Future<void> addCustomSubject() async {
     if (isBusy) return;
 
-    final code = _customSubjectController.text
-        .trim()
-        .toUpperCase();
+    final code = _customSubjectController.text.trim().toUpperCase();
 
     if (code.isEmpty) {
       setState(() {
@@ -546,8 +508,7 @@ class _AssignmentFormState extends State<AssignmentForm> {
       if (!mounted) return;
 
       setState(() {
-        subjectError =
-            'Unable to add subject. Please try again.';
+        subjectError = 'Unable to add subject. Please try again.';
       });
     } finally {
       if (mounted) {
@@ -570,14 +531,8 @@ class _AssignmentFormState extends State<AssignmentForm> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             DropdownButtonFormField<String>(
-              key: ValueKey(
-                showCustomSubject
-                    ? 'other'
-                    : selectedSubject,
-              ),
-              initialValue: showCustomSubject
-                  ? '__other__'
-                  : selectedSubject,
+              key: ValueKey(showCustomSubject ? 'other' : selectedSubject),
+              initialValue: showCustomSubject ? '__other__' : selectedSubject,
               isExpanded: true,
               decoration: const InputDecoration(
                 labelText: 'Subject',
@@ -586,10 +541,8 @@ class _AssignmentFormState extends State<AssignmentForm> {
               hint: const Text('Select Subject'),
               items: [
                 ...subjects.map(
-                  (subject) => DropdownMenuItem(
-                    value: subject,
-                    child: Text(subject),
-                  ),
+                  (subject) =>
+                      DropdownMenuItem(value: subject, child: Text(subject)),
                 ),
                 const DropdownMenuItem(
                   value: '__other__',
@@ -612,15 +565,13 @@ class _AssignmentFormState extends State<AssignmentForm> {
                       });
                     },
               validator: (value) {
-                if (selectedSubject == null ||
-                    showCustomSubject) {
+                if (selectedSubject == null || showCustomSubject) {
                   return 'Please select or add a subject.';
                 }
                 return null;
               },
             ),
-            if (snapshot.connectionState ==
-                    ConnectionState.waiting &&
+            if (snapshot.connectionState == ConnectionState.waiting &&
                 !snapshot.hasData)
               const Padding(
                 padding: EdgeInsets.only(top: 8),
@@ -630,17 +581,14 @@ class _AssignmentFormState extends State<AssignmentForm> {
               Row(
                 children: [
                   const Expanded(
-                    child: Text(
-                      'Unable to load custom subjects.',
-                    ),
+                    child: Text('Unable to load custom subjects.'),
                   ),
                   TextButton(
                     onPressed: isBusy
                         ? null
                         : () {
                             setState(() {
-                              _subjectStream =
-                                  _subjectService.getSubjects();
+                              _subjectStream = _subjectService.getSubjects();
                             });
                           },
                     child: const Text('Retry'),
@@ -648,17 +596,12 @@ class _AssignmentFormState extends State<AssignmentForm> {
                 ],
               ),
             if (selectedSubject != null &&
-                SubjectService.defaultSubjects
-                    .containsKey(selectedSubject))
+                SubjectService.defaultSubjects.containsKey(selectedSubject))
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  SubjectService.defaultSubjects[
-                      selectedSubject]!,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: darkBlue,
-                  ),
+                  SubjectService.defaultSubjects[selectedSubject]!,
+                  style: const TextStyle(fontSize: 12, color: darkBlue),
                 ),
               ),
             if (showCustomSubject) ...[
@@ -667,8 +610,7 @@ class _AssignmentFormState extends State<AssignmentForm> {
                 controller: _customSubjectController,
                 enabled: !isBusy,
                 maxLength: 15,
-                textCapitalization:
-                    TextCapitalization.characters,
+                textCapitalization: TextCapitalization.characters,
                 decoration: InputDecoration(
                   labelText: 'New Subject Code',
                   hintText: 'e.g. ISP530',
@@ -679,23 +621,15 @@ class _AssignmentFormState extends State<AssignmentForm> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: isBusy
-                      ? null
-                      : addCustomSubject,
+                  onPressed: isBusy ? null : addCustomSubject,
                   icon: isAddingSubject
                       ? const SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                          ),
+                          child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.add),
-                  label: Text(
-                    isAddingSubject
-                        ? 'Adding...'
-                        : 'Add Subject',
-                  ),
+                  label: Text(isAddingSubject ? 'Adding...' : 'Add Subject'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primaryBlue,
                     foregroundColor: darkBlue,
@@ -738,8 +672,7 @@ class _AssignmentFormState extends State<AssignmentForm> {
       description: _descriptionController.text.trim(),
       dueDate: DateUtils.dateOnly(dueDate),
       priority: priority,
-      isCompleted:
-          widget.assignment?.isCompleted ?? false,
+      isCompleted: widget.assignment?.isCompleted ?? false,
     );
 
     try {
@@ -759,8 +692,7 @@ class _AssignmentFormState extends State<AssignmentForm> {
 
       setState(() {
         isSaving = false;
-        errorMessage =
-            'Unable to save assignment. Please try again.';
+        errorMessage = 'Unable to save assignment. Please try again.';
       });
     }
   }
@@ -770,21 +702,16 @@ class _AssignmentFormState extends State<AssignmentForm> {
     return PopScope(
       canPop: !isBusy,
       child: AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         title: Text(
-          widget.assignment == null
-              ? 'Add Assignment'
-              : 'Edit Assignment',
-          style: const TextStyle(
-            color: darkBlue,
-            fontWeight: FontWeight.bold,
-          ),
+          widget.assignment == null ? 'Add Assignment' : 'Edit Assignment',
+          style: const TextStyle(color: darkBlue, fontWeight: FontWeight.bold),
         ),
         content: SizedBox(
           width: 380,
           child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.only(top: 8, bottom: 4),
             child: Form(
               key: _formKey,
               child: Column(
@@ -799,8 +726,7 @@ class _AssignmentFormState extends State<AssignmentForm> {
                       border: OutlineInputBorder(),
                     ),
                     validator: (value) {
-                      if (value == null ||
-                          value.trim().isEmpty) {
+                      if (value == null || value.trim().isEmpty) {
                         return 'Please enter a title.';
                       }
                       return null;
@@ -823,9 +749,7 @@ class _AssignmentFormState extends State<AssignmentForm> {
                     subtitle: Text(
                       '${dueDate.day}/${dueDate.month}/${dueDate.year}',
                     ),
-                    trailing: const Icon(
-                      Icons.arrow_drop_down,
-                    ),
+                    trailing: const Icon(Icons.arrow_drop_down),
                     onTap: isBusy ? null : selectDate,
                   ),
                   const SizedBox(height: 12),
@@ -869,9 +793,7 @@ class _AssignmentFormState extends State<AssignmentForm> {
                       padding: const EdgeInsets.only(top: 10),
                       child: Text(
                         errorMessage!,
-                        style: const TextStyle(
-                          color: Colors.red,
-                        ),
+                        style: const TextStyle(color: Colors.red),
                       ),
                     ),
                 ],
@@ -881,15 +803,11 @@ class _AssignmentFormState extends State<AssignmentForm> {
         ),
         actions: [
           TextButton(
-            onPressed: isBusy
-                ? null
-                : () => Navigator.pop(context),
+            onPressed: isBusy ? null : () => Navigator.pop(context),
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            onPressed: isBusy || showCustomSubject
-                ? null
-                : saveAssignment,
+            onPressed: isBusy || showCustomSubject ? null : saveAssignment,
             style: ElevatedButton.styleFrom(
               backgroundColor: primaryBlue,
               foregroundColor: darkBlue,
@@ -898,9 +816,7 @@ class _AssignmentFormState extends State<AssignmentForm> {
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                    ),
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Text('Save Assignment'),
           ),

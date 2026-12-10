@@ -144,6 +144,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               onPressed: () async {
                 final saved = await showDialog<bool>(
                   context: context,
+                  barrierDismissible: false,
                   builder: (context) => _EditProfileDialog(
                     name: name,
                     email: email,
@@ -366,53 +367,59 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Edit Profile'),
-    content: SingleChildScrollView(
-      child: Form(
-        key: _form,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: _name,
-              enabled: !_saving,
-              decoration: const InputDecoration(
-                labelText: 'StudyMate display name',
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_saving,
+    child: AlertDialog(
+      title: const Text('Edit Profile'),
+      content: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        child: Form(
+          key: _form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _name,
+                enabled: !_saving,
+                decoration: const InputDecoration(
+                  labelText: 'StudyMate display name',
+                ),
+                validator: StudyProfile.validateName,
               ),
-              validator: StudyProfile.validateName,
-            ),
-            TextFormField(
-              initialValue: widget.email,
-              readOnly: true,
-              decoration: const InputDecoration(labelText: 'Google email'),
-            ),
-            DropdownButtonFormField<int>(
-              initialValue: _semester,
-              decoration: const InputDecoration(labelText: 'Current Semester'),
-              items: [
-                for (var i = 1; i <= 7; i++)
-                  DropdownMenuItem(value: i, child: Text('Semester $i')),
-              ],
-              onChanged: _saving ? null : (value) => _semester = value,
-              validator: (value) => StudyProfile.isValidSemester(value)
-                  ? null
-                  : 'Choose a semester.',
-            ),
-            if (_error != null) Text(_error!),
-          ],
+              TextFormField(
+                initialValue: widget.email,
+                readOnly: true,
+                decoration: const InputDecoration(labelText: 'Google email'),
+              ),
+              DropdownButtonFormField<int>(
+                initialValue: _semester,
+                decoration: const InputDecoration(
+                  labelText: 'Current Semester',
+                ),
+                items: [
+                  for (var i = 1; i <= 7; i++)
+                    DropdownMenuItem(value: i, child: Text('Semester $i')),
+                ],
+                onChanged: _saving ? null : (value) => _semester = value,
+                validator: (value) => StudyProfile.isValidSemester(value)
+                    ? null
+                    : 'Choose a semester.',
+              ),
+              if (_error != null) Text(_error!),
+            ],
+          ),
         ),
       ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _saving ? null : _save,
+          child: Text(_saving ? 'Saving…' : 'Save Changes'),
+        ),
+      ],
     ),
-    actions: [
-      TextButton(
-        onPressed: _saving ? null : () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: _saving ? null : _save,
-        child: Text(_saving ? 'Saving…' : 'Save Changes'),
-      ),
-    ],
   );
 }

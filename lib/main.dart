@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'firebase_options.dart';
 import 'screens/auth_gate.dart';
+import 'theme/study_mate_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,10 +26,7 @@ class StudyMateApp extends StatelessWidget {
     return MaterialApp(
       title: 'StudyMate',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF9B7EBD)),
-        useMaterial3: true,
-      ),
+      theme: buildStudyMateTheme(),
       home: home,
     );
   }

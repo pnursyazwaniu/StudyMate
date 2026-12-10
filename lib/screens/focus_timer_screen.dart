@@ -70,148 +70,152 @@ class FocusTimerScreen extends StatelessWidget {
           ),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          ListenableBuilder(
-            listenable: timer,
-            builder: (context, _) {
-              final phase = timer.phase;
-              final seconds = (timer.remaining.inMilliseconds / 1000).ceil();
-              final clock =
-                  '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
-              final progress =
-                  1 - timer.remaining.inMilliseconds / (timer.minutes * 60000);
-              final state = switch (phase) {
-                PomodoroPhase.ready => 'Ready',
-                PomodoroPhase.running => 'In progress',
-                PomodoroPhase.paused => 'Paused',
-                PomodoroPhase.completed => '${timer.mode.label} complete!',
-              };
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            ListenableBuilder(
+              listenable: timer,
+              builder: (context, _) {
+                final phase = timer.phase;
+                final seconds = (timer.remaining.inMilliseconds / 1000).ceil();
+                final clock =
+                    '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
+                final progress =
+                    1 -
+                    timer.remaining.inMilliseconds / (timer.minutes * 60000);
+                final state = switch (phase) {
+                  PomodoroPhase.ready => 'Ready',
+                  PomodoroPhase.running => 'In progress',
+                  PomodoroPhase.paused => 'Paused',
+                  PomodoroPhase.completed => '${timer.mode.label} complete!',
+                };
 
-              return Column(
-                children: [
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 8,
-                    children: [
-                      for (final mode in PomodoroMode.values)
-                        ChoiceChip(
-                          label: Text(mode.label),
-                          selected: mode == timer.mode,
-                          selectedColor: _blue,
-                          onSelected: (selected) async {
-                            if (!selected || mode == timer.mode) return;
-                            if (await _confirm(
-                                  context,
-                                  'Switch to ${mode.label}?',
-                                ) &&
-                                context.mounted) {
-                              timer.selectMode(mode);
-                            }
-                          },
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  SizedBox.square(
-                    dimension: 200,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        CircularProgressIndicator(
-                          value: progress,
-                          strokeWidth: 10,
-                          color: _blue,
-                          backgroundColor: const Color(0xFFD6E8F5),
-                          semanticsLabel: 'Timer progress',
-                        ),
-                        Center(
-                          child: Text(
-                            clock,
-                            semanticsLabel:
-                                '${seconds ~/ 60} minutes ${seconds % 60} seconds remaining',
-                            style: GoogleFonts.poppins(
-                              color: _ink,
-                              fontSize: 38,
-                              fontWeight: FontWeight.bold,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      state,
-                      style: GoogleFonts.quicksand(
-                        color: _ink,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: _ink),
-                        onPressed: timer.isRunning
-                            ? timer.pause
-                            : timer.startOrResume,
-                        child: Text(switch (phase) {
-                          PomodoroPhase.running => 'Pause',
-                          PomodoroPhase.paused => 'Resume',
-                          _ => 'Start',
-                        }),
-                      ),
-                      OutlinedButton(
-                        onPressed: () async {
-                          if (await _confirm(context, 'Reset timer?') &&
-                              context.mounted) {
-                            timer.reset();
-                          }
-                        },
-                        child: const Text('Reset'),
-                      ),
-                      TextButton(
-                        onPressed: () => _customize(context),
-                        child: const Text('Custom Duration'),
-                      ),
-                    ],
-                  ),
-                  if (timer.isSaving)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 8),
-                      child: Text('Saving completed focus session…'),
-                    ),
-                  if (timer.hasSaveError)
+                return Column(
+                  children: [
                     Wrap(
                       alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
                       children: [
-                        const Text('Unable to save focus session.'),
+                        for (final mode in PomodoroMode.values)
+                          ChoiceChip(
+                            label: Text(mode.label),
+                            selected: mode == timer.mode,
+                            selectedColor: _blue,
+                            onSelected: (selected) async {
+                              if (!selected || mode == timer.mode) return;
+                              if (await _confirm(
+                                    context,
+                                    'Switch to ${mode.label}?',
+                                  ) &&
+                                  context.mounted) {
+                                timer.selectMode(mode);
+                              }
+                            },
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox.square(
+                      dimension: 200,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          CircularProgressIndicator(
+                            value: progress,
+                            strokeWidth: 10,
+                            color: _blue,
+                            backgroundColor: const Color(0xFFD6E8F5),
+                            semanticsLabel: 'Timer progress',
+                          ),
+                          Center(
+                            child: Text(
+                              clock,
+                              semanticsLabel:
+                                  '${seconds ~/ 60} minutes ${seconds % 60} seconds remaining',
+                              style: GoogleFonts.poppins(
+                                color: _ink,
+                                fontSize: 38,
+                                fontWeight: FontWeight.bold,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        state,
+                        style: GoogleFonts.quicksand(
+                          color: _ink,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        FilledButton(
+                          style: FilledButton.styleFrom(backgroundColor: _ink),
+                          onPressed: timer.isRunning
+                              ? timer.pause
+                              : timer.startOrResume,
+                          child: Text(switch (phase) {
+                            PomodoroPhase.running => 'Pause',
+                            PomodoroPhase.paused => 'Resume',
+                            _ => 'Start',
+                          }),
+                        ),
+                        OutlinedButton(
+                          onPressed: () async {
+                            if (await _confirm(context, 'Reset timer?') &&
+                                context.mounted) {
+                              timer.reset();
+                            }
+                          },
+                          child: const Text('Reset'),
+                        ),
                         TextButton(
-                          onPressed: timer.retryFailedSaves,
-                          child: const Text('Retry Save'),
+                          onPressed: () => _customize(context),
+                          child: const Text('Custom Duration'),
                         ),
                       ],
                     ),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 24),
-          _TodayStatistics(sessions: sessions),
-        ],
+                    if (timer.isSaving)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 8),
+                        child: Text('Saving completed focus session…'),
+                      ),
+                    if (timer.hasSaveError)
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          const Text('Unable to save focus session.'),
+                          TextButton(
+                            onPressed: timer.retryFailedSaves,
+                            child: const Text('Retry Save'),
+                          ),
+                        ],
+                      ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 24),
+            _TodayStatistics(sessions: sessions),
+          ],
+        ),
       ),
     );
   }
@@ -360,6 +364,7 @@ class _DurationDialogState extends State<_DurationDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Custom Duration'),
+      scrollable: true,
       content: Form(
         key: _form,
         child: TextFormField(

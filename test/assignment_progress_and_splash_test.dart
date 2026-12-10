@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -35,6 +36,8 @@ void main() {
     'Quicksand-Regular.ttf',
     'Quicksand-Bold.ttf',
   ];
+  const logoAsset = 'assets/images/studymate_logo.png';
+  final logoBytes = File(logoAsset).readAsBytesSync();
   setUp(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMessageHandler('flutter/assets', (message) async {
@@ -47,6 +50,7 @@ void main() {
                 ],
             });
           }
+          if (asset == logoAsset) return ByteData.sublistView(logoBytes);
           if (fontAssets.contains(asset)) return ByteData(0);
           return null;
         });
@@ -124,6 +128,13 @@ void main() {
       auth.add(signedIn ? _SignedInUser() : null);
       await tester.pump();
       expect(find.byType(SplashScreen), findsOneWidget);
+      final splashLogo = tester.widget<Image>(
+        find.descendant(
+          of: find.byType(SplashScreen),
+          matching: find.byType(Image),
+        ),
+      );
+      expect((splashLogo.image as AssetImage).assetName, logoAsset);
       await tester.pump(const Duration(milliseconds: 1999));
       expect(find.byType(SplashScreen), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 1));
@@ -134,6 +145,13 @@ void main() {
         await tester.pump();
       }
       expect(find.byType(LoginScreen), findsOneWidget);
+      final loginLogo = tester.widget<Image>(
+        find.descendant(
+          of: find.byType(LoginScreen),
+          matching: find.byType(Image),
+        ),
+      );
+      expect((loginLogo.image as AssetImage).assetName, logoAsset);
     });
   }
 
@@ -283,5 +301,73 @@ void main() {
     expect(find.text('No upcoming assignments yet.'), findsOneWidget);
     expect(find.text('Completed report'), findsNothing);
     expect(find.text('100%'), findsOneWidget);
+  });
+
+  testWidgets('splash and login fit a short display with large text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 360);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    for (final screen in [const SplashScreen(), const LoginScreen()]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.8)),
+            child: child!,
+          ),
+          home: screen,
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Plan. Study. Achieve.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      if (screen is LoginScreen) {
+        final google = find.text('Continue with Google');
+        await tester.ensureVisible(google);
+        await tester.pump();
+        expect(google.hitTestable(), findsOneWidget);
+      }
+    }
+  });
+
+  testWidgets('dashboard shortcuts fit narrow screens at large text scale', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final assignments = StreamController<List<Assignment>>(sync: true);
+    addTearDown(assignments.close);
+    var opens = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(1.8)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: DashboardHome(
+            name: 'Student with a longer display name',
+            onNavigate: (_) {},
+            onOpenReminders: () => opens++,
+            watchAssignments: () => assignments.stream,
+          ),
+        ),
+      ),
+    );
+    assignments.add([]);
+    await tester.pump();
+    final reminders = find.text('Reminders');
+    await tester.ensureVisible(reminders);
+    await tester.pump();
+    await tester.tap(reminders);
+    expect(opens, 1);
+    expect(tester.takeException(), isNull);
   });
 }

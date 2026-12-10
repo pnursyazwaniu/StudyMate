@@ -1,44 +1,55 @@
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/material.dart';
 
+import '../theme/study_mate_theme.dart';
+
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Color.fromARGB(255, 142, 186, 216),
+      backgroundColor: studyBlue,
       body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.school_rounded,
-              size: 100,
-              color: Colors.white,
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Image.asset(
+                  'assets/images/studymate_logo.png',
+                  width: 100,
+                  height: 100,
+                  fit: BoxFit.contain,
+                  excludeFromSemantics: true,
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  'StudyMate',
+                  style: GoogleFonts.pacifico(
+                    fontSize: 36,
+                    fontWeight: FontWeight.bold,
+                    color: studyInk,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Plan. Study. Achieve.',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    color: const Color(0xFF243C52),
+                  ),
+                ),
+                const SizedBox(height: 40),
+                const CircularProgressIndicator(
+                  color: studyInk,
+                  semanticsLabel: "Loading StudyMate",
+                ),
+              ],
             ),
-            SizedBox(height: 20),
-            Text(
-              'StudyMate',
-              style: GoogleFonts.pacifico(
-                fontSize: 36,
-                fontWeight: FontWeight.bold,
-                color: Color.fromARGB(255, 255, 255, 255),
-              ),
-            ),
-            SizedBox(height: 10),
-            Text(
-              'Plan. Study. Achieve.',
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-                color: Colors.white70,
-              ),
-            ),
-            SizedBox(height: 40),
-            CircularProgressIndicator(
-              color: Colors.white,
-            ),
-          ],
+          ),
         ),
       ),
     );

@@ -91,86 +91,91 @@ class _ReminderScreenState extends State<ReminderScreen> {
         listenable: _controller,
         builder: (context, _) {
           final assignments = _controller.assignments;
-          return ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              if (!_controller.supported)
-                const Text(
-                  'This device can edit reminder settings. Scheduled local notifications are available in the Android app.',
-                ),
-              if (_controller.supported) ...[
-                if (_controller.permissionGranted == false) ...[
+          return SafeArea(
+            top: false,
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                if (!_controller.supported)
                   const Text(
-                    'Android notifications are disabled. Allow them in the app or in Android Settings.',
+                    'This device can edit reminder settings. Scheduled local notifications are available in the Android app.',
                   ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      onPressed: _working
-                          ? null
-                          : () => _perform(_controller.requestPermission),
-                      child: const Text('Allow Notifications'),
+                if (_controller.supported) ...[
+                  if (_controller.permissionGranted == false) ...[
+                    const Text(
+                      'Android notifications are disabled. Allow them in the app or in Android Settings.',
                     ),
-                  ),
-                ],
-                if (_controller.permissionGranted == true &&
-                    !_controller.exact) ...[
-                  const Text(
-                    'Android may delay reminders. Allow exact alarms for more precise timing.',
-                  ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: _working
+                            ? null
+                            : () => _perform(_controller.requestPermission),
+                        child: const Text('Allow Notifications'),
+                      ),
+                    ),
+                  ],
+                  if (_controller.permissionGranted == true &&
+                      !_controller.exact) ...[
+                    const Text(
+                      'Android may delay reminders. Allow exact alarms for more precise timing.',
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: _working
+                            ? null
+                            : () => _perform(
+                                () => _controller.requestPermission(
+                                  precise: true,
+                                ),
+                              ),
+                        child: const Text('Allow Exact Alarms'),
+                      ),
+                    ),
+                  ],
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      onPressed: _working
+                    child: OutlinedButton.icon(
+                      onPressed:
+                          _working || _controller.permissionGranted != true
                           ? null
                           : () => _perform(
-                              () =>
-                                  _controller.requestPermission(precise: true),
+                              _controller.testNotification,
+                              success: 'Test notification scheduled for about 10 seconds from now.',
                             ),
-                      child: const Text('Allow Exact Alarms'),
+                      icon: const Icon(Icons.notifications_active_outlined),
+                      label: const Text('Test Notification'),
                     ),
                   ),
                 ],
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: OutlinedButton.icon(
-                    onPressed: _working || _controller.permissionGranted != true
-                        ? null
-                        : () => _perform(
-                            _controller.testNotification,
-                            success: 'Test notification scheduled for about 10 seconds from now.',
-                          ),
-                    icon: const Icon(Icons.notifications_active_outlined),
-                    label: const Text('Test Notification'),
+                if (_controller.syncError || _controller.loadError) ...[
+                  Text(
+                    _controller.loadError
+                        ? 'Unable to load assignments.'
+                        : 'Unable to sync notifications on this device.',
                   ),
-                ),
-              ],
-              if (_controller.syncError || _controller.loadError) ...[
-                Text(
-                  _controller.loadError
-                      ? 'Unable to load assignments.'
-                      : 'Unable to sync notifications on this device.',
-                ),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: _working
-                        ? null
-                        : () => _perform(_controller.retry),
-                    child: const Text('Retry'),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: _working
+                          ? null
+                          : () => _perform(_controller.retry),
+                      child: const Text('Retry'),
+                    ),
                   ),
-                ),
+                ],
+                const SizedBox(height: 12),
+                if (assignments == null && !_controller.loadError)
+                  const LinearProgressIndicator(color: _blue),
+                if (assignments != null && !_controller.loadError) ...[
+                  if (assignments.isEmpty)
+                    const Text('No assignments yet. Add one in Tasks.'),
+                  for (final assignment in assignments)
+                    _assignmentTile(assignment),
+                ],
               ],
-              const SizedBox(height: 12),
-              if (assignments == null && !_controller.loadError)
-                const LinearProgressIndicator(color: _blue),
-              if (assignments != null && !_controller.loadError) ...[
-                if (assignments.isEmpty)
-                  const Text('No assignments yet. Add one in Tasks.'),
-                for (final assignment in assignments)
-                  _assignmentTile(assignment),
-              ],
-            ],
+            ),
           );
         },
       ),
@@ -200,14 +205,22 @@ class _ReminderScreenState extends State<ReminderScreen> {
         onTap: busy || assignment.isCompleted
             ? null
             : () => _edit(assignment, true),
-        trailing: Switch(
-          value: setting != null,
-          activeThumbColor: _ink,
-          activeTrackColor: _blue,
-          onChanged: busy || (assignment.isCompleted && setting == null)
-              ? null
-              : (enabled) => _edit(assignment, enabled),
-        ),
+        trailing: busy
+            ? const SizedBox.square(
+                dimension: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  semanticsLabel: 'Saving reminder',
+                ),
+              )
+            : Switch(
+                value: setting != null,
+                activeThumbColor: _ink,
+                activeTrackColor: _blue,
+                onChanged: busy || (assignment.isCompleted && setting == null)
+                    ? null
+                    : (enabled) => _edit(assignment, enabled),
+              ),
       ),
     );
   }

@@ -73,7 +73,7 @@ class _AppLockGateState extends State<AppLockGate> {
       backgroundColor: const Color(0xFFF5F9FC),
       body: SafeArea(
         child: Center(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -84,11 +84,21 @@ class _AppLockGateState extends State<AppLockGate> {
                   color: Color(0xFF304C66),
                 ),
                 const SizedBox(height: 12),
-                const Text('StudyMate is locked'),
+                Text(
+                  'StudyMate is locked',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    color: const Color(0xFF304C66),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 if (_busy || _loggingOut)
                   const Padding(
                     padding: EdgeInsets.all(16),
-                    child: CircularProgressIndicator(color: Color(0xFF8EBAD8)),
+                    child: CircularProgressIndicator(
+                      color: Color(0xFF8EBAD8),
+                      semanticsLabel: "Checking App Lock",
+                    ),
                   )
                 else ...[
                   Text(
@@ -97,7 +107,9 @@ class _AppLockGateState extends State<AppLockGate> {
                   ),
                   const SizedBox(height: 12),
                   Wrap(
+                    alignment: WrapAlignment.center,
                     spacing: 8,
+                    runSpacing: 8,
                     children: [
                       FilledButton(
                         onPressed: _unlock,

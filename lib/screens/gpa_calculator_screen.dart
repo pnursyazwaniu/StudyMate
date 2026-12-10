@@ -180,16 +180,27 @@ class _GpaCalculatorScreenState extends State<GpaCalculatorScreen> {
               : (value) => setState(() => _semester = value!),
         ),
         const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: _EstimateCard(label: 'Estimated GPA', totals: gpa),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _EstimateCard(label: 'Estimated CGPA', totals: cgpa),
-            ),
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final textScale = MediaQuery.textScalerOf(context).scale(14);
+            final width = constraints.maxWidth < 280 || textScale > 20
+                ? constraints.maxWidth
+                : (constraints.maxWidth - 12) / 2;
+            return Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                SizedBox(
+                  width: width,
+                  child: _EstimateCard(label: 'Estimated GPA', totals: gpa),
+                ),
+                SizedBox(
+                  width: width,
+                  child: _EstimateCard(label: 'Estimated CGPA', totals: cgpa),
+                ),
+              ],
+            );
+          },
         ),
         const SizedBox(height: 8),
         const Text(
@@ -396,6 +407,7 @@ class _CourseDialogState extends State<_CourseDialog> {
     return AlertDialog(
       title: Text(widget.course == null ? 'Add Subject' : 'Edit Subject'),
       content: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         child: Form(
           key: _form,
           child: Column(

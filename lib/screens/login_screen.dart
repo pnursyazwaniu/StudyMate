@@ -62,10 +62,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(
-                      Icons.school_rounded,
-                      size: 90,
-                      color: Color(0xFF49365F),
+                    Image.asset(
+                      'assets/images/studymate_logo.png',
+                      width: 90,
+                      height: 90,
+                      fit: BoxFit.contain,
+                      excludeFromSemantics: true,
                     ),
                     const SizedBox(height: 15),
 
@@ -113,18 +115,29 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     SizedBox(
                       width: double.infinity,
-                      height: 55,
+
                       child: ElevatedButton(
                         onPressed: isLoading ? null : signInWithGoogle,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.white,
+                          minimumSize: const Size(0, 55),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
                           foregroundColor: const Color(0xFF49365F),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(18),
                           ),
                         ),
                         child: isLoading
-                            ? const CircularProgressIndicator()
+                            ? const SizedBox.square(
+                                dimension: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  semanticsLabel: 'Signing in',
+                                ),
+                              )
                             : Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
@@ -137,10 +150,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                   ),
                                   const SizedBox(width: 12),
-                                  Text(
-                                    'Continue with Google',
-                                    style: GoogleFonts.poppins(
-                                      fontWeight: FontWeight.w500,
+                                  Flexible(
+                                    child: Text(
+                                      'Continue with Google',
+                                      textAlign: TextAlign.center,
+                                      style: GoogleFonts.poppins(
+                                        fontWeight: FontWeight.w500,
+                                      ),
                                     ),
                                   ),
                                 ],
