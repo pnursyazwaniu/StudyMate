@@ -9,7 +9,13 @@ const _blue = Color(0xFF8EBAD8);
 const _ink = Color(0xFF304C66);
 
 class GpaCalculatorScreen extends StatefulWidget {
-  const GpaCalculatorScreen({super.key, required this.uid});
+  const GpaCalculatorScreen({
+    super.key,
+    required this.uid,
+    this.initialSemester = 1,
+  });
+
+  final int initialSemester;
 
   final String uid;
 
@@ -21,7 +27,7 @@ class _GpaCalculatorScreenState extends State<GpaCalculatorScreen> {
   late final _service = GpaResultService(widget.uid);
   late Stream<List<SemesterResult>> _results = _service.watchResults();
   final _drafts = <int, List<GpaCourse>>{};
-  int _semester = 1;
+  late int _semester = widget.initialSemester;
   bool _saving = false;
 
   void _message(String text) {

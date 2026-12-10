@@ -8,8 +8,10 @@ import 'package:google_fonts/google_fonts.dart';
 import '../logic/pomodoro_timer.dart';
 import '../logic/reminder_controller.dart';
 import '../models/assignment_model.dart';
+import '../models/study_profile.dart';
 import '../services/assignment_service.dart';
 import '../services/focus_session_service.dart';
+import '../services/profile_service.dart';
 import 'assignment_screens.dart';
 import 'focus_timer_screen.dart';
 import 'tools_screens.dart';
@@ -28,6 +30,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   PomodoroTimer? _focusTimer;
   FocusSessionService? _focusSessions;
   ReminderController? _reminders;
+  late final _user = FirebaseAuth.instance.currentUser!;
+  late final _profileService = ProfileService(_user.uid);
+  late Stream<StudyProfile?> _profile = _profileService.watchProfile();
 
   @override
   void initState() {
@@ -104,22 +109,46 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
       ),
 
-      body: switch (selectedIndex) {
-        1 => const AssignmentScreen(),
-        2 => ToolsScreen(onOpenFocusTimer: _openFocusTimer),
-        3 => ProfileScreen(onSignOut: _signOut),
-        _ => DashboardHome(
-          name:
-              FirebaseAuth.instance.currentUser?.displayName
-                  ?.split(' ')
-                  .first ??
-              'Student',
-          onNavigate: changePage,
-          onOpenGpa: () => ToolsScreen.openGpaCalculator(context),
-          onOpenFocusTimer: _openFocusTimer,
-          onOpenReminders: _openReminders,
-        ),
-      },
+      body: StreamBuilder<StudyProfile?>(
+        key: ObjectKey(_profile),
+        stream: _profile,
+        builder: (context, snapshot) {
+          final profile = snapshot.data;
+          void openGpa([int? semester]) => ToolsScreen.openGpaCalculator(
+            context,
+            initialSemester: semester ?? profile?.currentSemester,
+          );
+
+          return switch (selectedIndex) {
+            1 => const AssignmentScreen(),
+            2 => ToolsScreen(
+              onOpenFocusTimer: _openFocusTimer,
+              onOpenGpa: openGpa,
+            ),
+            3 => ProfileScreen(
+              user: _user,
+              profile: snapshot,
+              onSave: _profileService.save,
+              onRetryProfile: () =>
+                  setState(() => _profile = _profileService.watchProfile()),
+              onOpenGpa: openGpa,
+              onSignOut: _signOut,
+            ),
+            _ => DashboardHome(
+              name:
+                  profile?.displayName ??
+                  (_user.displayName ?? 'Student')
+                      .trim()
+                      .split(RegExp(r'\s+'))
+                      .first,
+              onNavigate: changePage,
+              onOpenGpa: openGpa,
+              onOpenFocusTimer: _openFocusTimer,
+              onOpenReminders: _openReminders,
+            ),
+          };
+        },
+      ),
 
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: selectedIndex,

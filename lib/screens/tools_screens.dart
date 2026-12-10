@@ -5,16 +5,25 @@ import 'package:google_fonts/google_fonts.dart';
 import 'gpa_calculator_screen.dart';
 
 class ToolsScreen extends StatelessWidget {
-  const ToolsScreen({super.key, required this.onOpenFocusTimer});
+  const ToolsScreen({
+    super.key,
+    required this.onOpenFocusTimer,
+    this.onOpenGpa,
+  });
+
+  final VoidCallback? onOpenGpa;
 
   final VoidCallback onOpenFocusTimer;
 
-  static void openGpaCalculator(BuildContext context) {
+  static void openGpaCalculator(BuildContext context, {int? initialSemester}) {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (context) => GpaCalculatorScreen(uid: user.uid),
+        builder: (context) => GpaCalculatorScreen(
+          uid: user.uid,
+          initialSemester: initialSemester ?? 1,
+        ),
       ),
     );
   }
@@ -46,7 +55,7 @@ class ToolsScreen extends StatelessWidget {
               style: GoogleFonts.poppins(color: const Color(0xFF304C66)),
             ),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => openGpaCalculator(context),
+            onTap: onOpenGpa ?? () => openGpaCalculator(context),
           ),
         ),
         Card(

@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../logic/app_lock.dart';
+import '../services/assignment_notifications.dart';
+import 'app_lock_gate.dart';
 import 'dashboard_screen.dart';
 import 'login_screen.dart';
 import 'splash_screen.dart';
@@ -21,6 +24,7 @@ class _AuthGateState extends State<AuthGate> {
   late final Stream<User?> _authStates;
   late final Timer _splashTimer;
   bool _showLaunchSplash = true;
+  late final _appLock = AppLock();
 
   @override
   void initState() {
@@ -61,7 +65,18 @@ class _AuthGateState extends State<AuthGate> {
         final user = snapshot.data;
         if (user != null) {
           return widget.signedInBuilder?.call(user) ??
-              DashboardScreen(key: ValueKey(user.uid));
+              AppLockGate(
+                key: ValueKey(user.uid),
+                isEnabled: () => _appLock.isEnabled(user.uid),
+                authenticate: () => _appLock.authenticate('Unlock StudyMate'),
+                onLogout: () async {
+                  if (AssignmentNotifications.supported) {
+                    await AssignmentNotifications.instance.cancelUser(user.uid);
+                  }
+                  await FirebaseAuth.instance.signOut();
+                },
+                dashboard: DashboardScreen(key: ValueKey(user.uid)),
+              );
         }
 
         return const LoginScreen();
