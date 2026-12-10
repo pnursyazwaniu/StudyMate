@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "157766442853-h0b2dg4fe7badp4f9ftehfgp9s0dos8t.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.studymate",
+            "certificate_hash": "cde25ab4f4fc306b8bc9140e38a0b9d129f6ff46"
+          }
+        },
+        {
           "client_id": "157766442853-f4e8rdajqstbjs14vr1fduklnfcl5f34.apps.googleusercontent.com",
           "client_type": 3
         }
